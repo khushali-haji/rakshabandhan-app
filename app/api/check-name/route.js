@@ -6,7 +6,7 @@ import {
   PEOPLE_TAB,
   SHEET_ID,
 } from "@/lib/sheets";
-import { bestNameDistance } from "@/lib/match";
+import { bestNameDistance, personMatches, splitPersonNames } from "@/lib/match";
 import { people as demoPeople } from "@/app/rakhi-data";
 
 // status: "exact" (proceed), "close" (probably a typo), "none" (not on the list)
@@ -39,10 +39,7 @@ export async function POST(request) {
   }
 
   const col = columnIndex(header);
-  const trimmed = name.trim().toLowerCase();
-  const exactRow = rows.find(
-    (row) => (row[col["person"]] || "").trim().toLowerCase() === trimmed
-  );
+  const exactRow = rows.find((row) => personMatches(name, row[col["person"]]));
   if (exactRow) {
     return NextResponse.json({
       status: "exact",
@@ -51,7 +48,7 @@ export async function POST(request) {
     });
   }
 
-  const names = rows.map((row) => row[col["person"]]).filter(Boolean);
+  const names = rows.flatMap((row) => splitPersonNames(row[col["person"]]));
   const distance = bestNameDistance(name, names);
   if (distance <= 2) {
     return NextResponse.json({ status: "close" });

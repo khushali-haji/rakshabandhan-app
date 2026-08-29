@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { contractTermsByLanguage, bannedSurveyWords } from "./rakhi-data";
+import { contractTermsByLanguage, findBannedCategory } from "./rakhi-data";
 import { getStrings } from "./translations";
 
 const STEPS = [
@@ -173,6 +173,80 @@ const fieldClass =
 const smallFieldClass =
   "w-full rounded-xl border-2 border-pink/60 bg-white px-4 py-3 text-left font-body text-2xl leading-snug text-ink outline-none focus:border-pink-dark";
 
+// The Yes/Sign button sits left-anchored at 6% with a 42%-of-container
+// width, so its own center is fixed at 6 + 42/2 = 27%. It grows via
+// `scale()` as its dodge count climbs; capping that growth at 1.2x keeps
+// its right edge from ever eating the entire dodge box, which is what
+// leaves the No/Reject button room to land somewhere that doesn't overlap it.
+const DODGE_GROWTH_CAP = 1.2;
+const dodgeScale = (count) => Math.min(1 + count * 0.12, DODGE_GROWTH_CAP);
+
+const YES_CENTER = 27;
+const YES_HALF_WIDTH = 21;
+const NO_HALF_WIDTH = 21;
+const NO_MARGIN = 3;
+const NO_MAX_LEFT = 77; // keeps the No/Reject button's right edge inside the box
+
+// Picks a spot for the No/Reject button that's guaranteed clear of the
+// Yes/Sign button at its current (post-dodge) size, instead of a plain
+// random point that can land right on top of it.
+function dodgePosition(nextCount) {
+  const yesRightEdge = YES_CENTER + YES_HALF_WIDTH * dodgeScale(nextCount);
+  const safeMin = Math.min(yesRightEdge + NO_MARGIN + NO_HALF_WIDTH, NO_MAX_LEFT);
+  const left = safeMin + Math.random() * (NO_MAX_LEFT - safeMin);
+  const top = 10 + Math.random() * 70;
+  return { top: `${top}%`, left: `${left}%` };
+}
+
+// Owns its own dodge state so it resets automatically whenever it's
+// unmounted and remounted (e.g. re-entering this step) instead of carrying
+// a stale scale/position over from a previous playthrough.
+function DodgeButtonPair({
+  className = "",
+  style,
+  primaryLabel,
+  primaryClassName = "",
+  onPrimary,
+  secondaryLabel,
+  secondaryClassName = "",
+}) {
+  const [dodgeCount, setDodgeCount] = useState(0);
+  const [dodgePos, setDodgePos] = useState({ top: "50%", left: "73%" });
+  const scale = dodgeScale(dodgeCount);
+
+  function dodge() {
+    const nextCount = Math.min(dodgeCount + 1, 8);
+    setDodgeCount(nextCount);
+    setDodgePos(dodgePosition(nextCount));
+  }
+
+  return (
+    <div
+      style={style}
+      className={`relative h-40 w-full overflow-hidden rounded-2xl border-2 border-dashed border-teal bg-white/60 ${className}`}
+    >
+      <button
+        style={{ left: "6%", top: "50%", transform: `translateY(-50%) scale(${scale})` }}
+        onClick={onPrimary}
+        className={`absolute w-[42%] rounded-full border-2 border-ink bg-amber font-display font-bold text-ink shadow-[3px_3px_0_0_var(--ink)] transition-transform duration-200 ${primaryClassName}`}
+      >
+        {primaryLabel}
+      </button>
+      <button
+        onMouseEnter={dodge}
+        onPointerDown={(e) => {
+          e.preventDefault();
+          dodge();
+        }}
+        style={{ top: dodgePos.top, left: dodgePos.left, transform: "translate(-50%, -50%)" }}
+        className={`absolute w-[42%] rounded-full border-2 border-ink/30 bg-white font-display font-bold text-ink/60 transition-all duration-150 ${secondaryClassName}`}
+      >
+        {secondaryLabel}
+      </button>
+    </div>
+  );
+}
+
 export default function Home() {
   const [stepIndex, setStepIndex] = useState(0);
   const [firstName, setFirstName] = useState("");
@@ -184,10 +258,6 @@ export default function Home() {
   const [passwordError, setPasswordError] = useState("");
   const [isCheckingPassword, setIsCheckingPassword] = useState(false);
   const [person, setPerson] = useState(null);
-  const [dodgeCount, setDodgeCount] = useState(0);
-  const [noPos, setNoPos] = useState({ top: "50%", left: "73%" });
-  const [contractDodgeCount, setContractDodgeCount] = useState(0);
-  const [rejectPos, setRejectPos] = useState({ top: "50%", left: "73%" });
   const [message, setMessage] = useState("");
   const [awesomeScore, setAwesomeScore] = useState(8);
   const [sliderPos, setSliderPos] = useState(8);
@@ -202,7 +272,6 @@ export default function Home() {
   const [feedbackReply, setFeedbackReply] = useState("");
   const [isGeneratingReply, setIsGeneratingReply] = useState(false);
 
-  const dodgeAreaRef = useRef(null);
   const touchStartX = useRef(null);
   const step = STEPS[stepIndex];
   const t = getStrings(language);
@@ -219,20 +288,6 @@ export default function Home() {
 
   function goTo(name) {
     setStepIndex(STEPS.indexOf(name));
-  }
-
-  function dodgeNo() {
-    setDodgeCount((c) => Math.min(c + 1, 8));
-    const top = 10 + Math.random() * 70;
-    const left = 10 + Math.random() * 70;
-    setNoPos({ top: `${top}%`, left: `${left}%` });
-  }
-
-  function dodgeReject() {
-    setContractDodgeCount((c) => Math.min(c + 1, 8));
-    const top = 10 + Math.random() * 70;
-    const left = 10 + Math.random() * 70;
-    setRejectPos({ top: `${top}%`, left: `${left}%` });
   }
 
   async function checkName() {
@@ -310,10 +365,14 @@ export default function Home() {
   }
 
   function checkImprovement() {
-    const lower = improveInput.toLowerCase();
-    const hit = bannedSurveyWords.some((w) => lower.includes(w));
-    if (hit) {
-      setImproveError(t.invalidAnswer);
+    const category = findBannedCategory(improveInput);
+    if (category) {
+      const messageByCategory = {
+        marriage: t.invalidAnswer,
+        domestic: t.invalidAnswerDomestic,
+        religious: t.invalidAnswerReligious,
+      };
+      setImproveError(messageByCategory[category] || t.invalidAnswer);
       setImproveAccepted(false);
       return;
     }
@@ -375,9 +434,6 @@ export default function Home() {
       setIsSubmitting(false);
     }
   }
-
-  const yesScale = 1 + dodgeCount * 0.12;
-  const signScale = 1 + contractDodgeCount * 0.12;
 
   // Which steps a left-swipe can advance, and under what condition — mirrors
   // each step's PrimaryButton exactly. Steps needing a deliberate tap (the
@@ -609,30 +665,15 @@ export default function Home() {
           <Reveal index={1}>
             <p className="font-display text-xl font-bold text-ink">{t.doYouRemember}</p>
           </Reveal>
-          <div
-            ref={dodgeAreaRef}
+          <DodgeButtonPair
             style={{ animationDelay: "800ms" }}
-            className="animate-reveal relative h-40 w-full overflow-hidden rounded-2xl border-2 border-dashed border-teal bg-white/60"
-          >
-            <button
-              style={{ left: "6%", top: "50%", transform: `translateY(-50%) scale(${yesScale})` }}
-              onClick={() => goTo("turn")}
-              className="absolute w-[42%] rounded-full border-2 border-ink bg-amber px-3 py-3 font-display text-lg font-bold text-ink shadow-[3px_3px_0_0_var(--ink)] transition-transform duration-200"
-            >
-              {t.yesLabel}
-            </button>
-            <button
-              onMouseEnter={dodgeNo}
-              onPointerDown={(e) => {
-                e.preventDefault();
-                dodgeNo();
-              }}
-              style={{ top: noPos.top, left: noPos.left, transform: "translate(-50%, -50%)" }}
-              className="absolute w-[42%] rounded-full border-2 border-ink/30 bg-white px-3 py-3 font-display text-lg font-bold text-ink/60 transition-all duration-150"
-            >
-              {t.noLabel}
-            </button>
-          </div>
+            className="animate-reveal"
+            primaryLabel={t.yesLabel}
+            primaryClassName="px-3 py-3 text-lg"
+            onPrimary={() => goTo("turn")}
+            secondaryLabel={t.noLabel}
+            secondaryClassName="px-3 py-3 text-lg"
+          />
           <Reveal index={3}>
             <p className="font-body text-xs text-ink/50">{t.dodgeHint}</p>
           </Reveal>
@@ -677,26 +718,13 @@ export default function Home() {
             </ul>
           </Reveal>
           <Reveal index={2} className="w-full">
-            <div className="relative h-40 w-full overflow-hidden rounded-2xl border-2 border-dashed border-teal bg-white/60">
-              <button
-                style={{ left: "6%", top: "50%", transform: `translateY(-50%) scale(${signScale})` }}
-                onClick={() => goTo("survey")}
-                className="absolute w-[42%] rounded-full border-2 border-ink bg-amber px-2 py-3 font-display text-sm font-bold leading-tight text-ink shadow-[3px_3px_0_0_var(--ink)] transition-transform duration-200"
-              >
-                {t.signRenewButton}
-              </button>
-              <button
-                onMouseEnter={dodgeReject}
-                onPointerDown={(e) => {
-                  e.preventDefault();
-                  dodgeReject();
-                }}
-                style={{ top: rejectPos.top, left: rejectPos.left, transform: "translate(-50%, -50%)" }}
-                className="absolute w-[42%] rounded-full border-2 border-ink/30 bg-white px-2 py-3 font-display text-sm font-bold leading-tight text-ink/60 transition-all duration-150"
-              >
-                {t.rejectButton}
-              </button>
-            </div>
+            <DodgeButtonPair
+              primaryLabel={t.signRenewButton}
+              primaryClassName="px-2 py-3 text-sm leading-tight"
+              onPrimary={() => goTo("survey")}
+              secondaryLabel={t.rejectButton}
+              secondaryClassName="px-2 py-3 text-sm leading-tight"
+            />
           </Reveal>
         </div>
       )}
@@ -729,7 +757,7 @@ export default function Home() {
               <input
                 type="range"
                 min={1}
-                max={20}
+                max={10}
                 value={sliderPos}
                 onChange={(e) => {
                   const next = Number(e.target.value);
@@ -797,7 +825,8 @@ export default function Home() {
           </Reveal>
           <Reveal index={1}>
             <p className="font-script text-3xl text-neutral-600">
-              {firstName}, {person.awardTitle || `${person.category} of the Year`},{" "}
+              {person.name || firstName},{" "}
+              {person.awardTitle || `${person.category} of the Year`},{" "}
               {new Date().getFullYear()}.
             </p>
           </Reveal>
@@ -811,7 +840,6 @@ export default function Home() {
               setPasswordInput("");
               setPasswordError("");
               setPerson(null);
-              setDodgeCount(0);
               setMessage("");
               setAwesomeScore(8);
               setSliderPos(8);

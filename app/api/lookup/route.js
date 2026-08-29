@@ -7,6 +7,7 @@ import {
   SHEET_ID,
 } from "@/lib/sheets";
 import { people as demoPeople } from "@/app/rakhi-data";
+import { formatPersonName, personMatches } from "@/lib/match";
 
 export async function POST(request) {
   const { name, passcode } = await request.json();
@@ -22,6 +23,7 @@ export async function POST(request) {
     const demo = demoPeople.demo;
     if (passcode.trim() === demo.password) {
       return NextResponse.json({
+        name: demo.firstName,
         category: demo.category,
         language: demo.language,
         awardTitle: demo.awardTitle,
@@ -55,8 +57,7 @@ export async function POST(request) {
   const col = columnIndex(header);
   const match = rows.find(
     (row) =>
-      (row[col["person"]] || "").trim().toLowerCase() ===
-        name.trim().toLowerCase() &&
+      personMatches(name, row[col["person"]]) &&
       (row[col["passcode"]] || "").trim() === passcode.trim()
   );
 
@@ -68,6 +69,7 @@ export async function POST(request) {
   }
 
   return NextResponse.json({
+    name: formatPersonName(match[col["person"]]),
     category: match[col["category"]] || "",
     language: match[col["language"]] || "",
     awardTitle: match[col["award"]] || "",
