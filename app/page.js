@@ -22,7 +22,7 @@ function Blobs() {
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
       <div className="blob-a absolute -top-24 -left-28 h-72 w-72 rotate-6 rounded-[45%_55%_60%_40%/50%_45%_55%_50%] bg-pink" />
-      <div className="blob-b absolute -bottom-28 -left-20 h-64 w-64 -rotate-6 rounded-[55%_45%_40%_60%/45%_55%_50%_55%] bg-teal" />
+      <div className="blob-b absolute -bottom-28 -left-20 h-52 w-52 -rotate-6 rounded-[55%_45%_40%_60%/45%_55%_50%_55%] bg-teal" />
       <div className="blob-c absolute -top-16 -right-24 h-60 w-60 rotate-3 rounded-[50%_50%_45%_55%/55%_45%_55%_45%] bg-amber" />
     </div>
   );
@@ -141,13 +141,13 @@ function Shell({ children, onTouchStart, onTouchEnd, showBadge }) {
         animated
         mirrored
         circleSize="220px"
-        className="pointer-events-none absolute -bottom-32 -right-48 z-10 h-[26rem] w-[38rem]"
+        className="pointer-events-none absolute -bottom-32 -right-64 z-10 h-[26rem] w-[38rem]"
       />
 
       <div
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
-        className="relative z-20 mx-auto flex min-h-screen w-full max-w-md touch-pan-y flex-col items-center justify-center px-6 py-10"
+        className="relative z-20 mx-auto flex min-h-screen w-full max-w-md touch-pan-y flex-col items-center justify-start px-6 pb-10 pt-6"
       >
         {showBadge && <StickerBadge />}
         {children}
@@ -185,9 +185,9 @@ export default function Home() {
   const [isCheckingPassword, setIsCheckingPassword] = useState(false);
   const [person, setPerson] = useState(null);
   const [dodgeCount, setDodgeCount] = useState(0);
-  const [noPos, setNoPos] = useState({ top: "55%", left: "62%" });
+  const [noPos, setNoPos] = useState({ top: "50%", left: "78%" });
   const [contractDodgeCount, setContractDodgeCount] = useState(0);
-  const [rejectPos, setRejectPos] = useState({ top: "55%", left: "62%" });
+  const [rejectPos, setRejectPos] = useState({ top: "50%", left: "78%" });
   const [message, setMessage] = useState("");
   const [awesomeScore, setAwesomeScore] = useState(8);
   const [sliderPos, setSliderPos] = useState(8);
@@ -610,9 +610,9 @@ export default function Home() {
             className="animate-reveal relative h-40 w-full overflow-hidden rounded-2xl border-2 border-dashed border-teal bg-white/60"
           >
             <button
-              style={{ transform: `scale(${yesScale})` }}
+              style={{ left: "6%", top: "50%", transform: `translateY(-50%) scale(${yesScale})` }}
               onClick={() => goTo("turn")}
-              className="absolute left-1/2 top-1/2 -translate-x-[120%] -translate-y-1/2 rounded-full border-2 border-ink bg-amber px-7 py-3 font-display text-lg font-bold text-ink shadow-[3px_3px_0_0_var(--ink)] transition-transform duration-200"
+              className="absolute w-[42%] rounded-full border-2 border-ink bg-amber px-3 py-3 font-display text-lg font-bold text-ink shadow-[3px_3px_0_0_var(--ink)] transition-transform duration-200"
             >
               {t.yesLabel}
             </button>
@@ -622,8 +622,8 @@ export default function Home() {
                 e.preventDefault();
                 dodgeNo();
               }}
-              style={{ top: noPos.top, left: noPos.left }}
-              className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink/30 bg-white px-7 py-3 font-display text-lg font-bold text-ink/60 transition-all duration-150"
+              style={{ top: noPos.top, left: noPos.left, transform: "translate(-50%, -50%)" }}
+              className="absolute w-[42%] rounded-full border-2 border-ink/30 bg-white px-3 py-3 font-display text-lg font-bold text-ink/60 transition-all duration-150"
             >
               {t.noLabel}
             </button>
@@ -674,9 +674,9 @@ export default function Home() {
           <Reveal index={2} className="w-full">
             <div className="relative h-40 w-full overflow-hidden rounded-2xl border-2 border-dashed border-teal bg-white/60">
               <button
-                style={{ transform: `scale(${signScale})` }}
+                style={{ left: "6%", top: "50%", transform: `translateY(-50%) scale(${signScale})` }}
                 onClick={() => goTo("survey")}
-                className="absolute left-1/2 top-1/2 -translate-x-[85%] -translate-y-1/2 rounded-full border-2 border-ink bg-amber px-5 py-3 font-display text-base font-bold text-ink shadow-[3px_3px_0_0_var(--ink)] transition-transform duration-200"
+                className="absolute w-[42%] rounded-full border-2 border-ink bg-amber px-2 py-3 font-display text-sm font-bold leading-tight text-ink shadow-[3px_3px_0_0_var(--ink)] transition-transform duration-200"
               >
                 {t.signRenewButton}
               </button>
@@ -686,8 +686,8 @@ export default function Home() {
                   e.preventDefault();
                   dodgeReject();
                 }}
-                style={{ top: rejectPos.top, left: rejectPos.left }}
-                className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink/30 bg-white px-5 py-3 font-display text-base font-bold text-ink/60 transition-all duration-150"
+                style={{ top: rejectPos.top, left: rejectPos.left, transform: "translate(-50%, -50%)" }}
+                className="absolute w-[42%] rounded-full border-2 border-ink/30 bg-white px-2 py-3 font-display text-sm font-bold leading-tight text-ink/60 transition-all duration-150"
               >
                 {t.rejectButton}
               </button>

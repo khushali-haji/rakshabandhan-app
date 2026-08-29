@@ -39,7 +39,7 @@ export const translations = {
     turnFallback:
       "Yeah, I thought so. Well — I just wanted to take a moment this Rakshabandhan to actually thank you. And also...",
 
-    signRenewButton: "🖊️ Sign & Renew",
+    signRenewButton: "Sign & Renew",
     rejectButton: "Reject & Negotiate",
     contractHeadingPre: "May we",
     contractHeadingAccent: "renew our contract",
@@ -90,7 +90,7 @@ export const translations = {
     turnFallback:
       "હા, મને ખબર જ હતી. બસ આ રક્ષાબંધન પર તમારો આભાર માનવો હતો. અને ઉપરાંત...",
 
-    signRenewButton: "🖊️ સાઈન કરી રિન્યુ કરો",
+    signRenewButton: "સાઈન કરી રિન્યુ કરો",
     rejectButton: "ના પાડી નેગોશિયેટ કરો",
     contractHeadingPre: "શું આપણે",
     contractHeadingAccent: "કોન્ટ્રાક્ટ રિન્યુ",
