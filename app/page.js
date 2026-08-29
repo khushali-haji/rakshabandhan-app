@@ -130,7 +130,7 @@ function StickerBadge() {
 
 function Shell({ children, onTouchStart, onTouchEnd, showBadge }) {
   return (
-    <div className="relative min-h-screen overflow-hidden bg-cream">
+    <div className="relative min-h-dvh overflow-hidden bg-cream">
       <Blobs />
       <PaperPlane className="pointer-events-none absolute left-6 top-8 z-10 h-8 w-8 -rotate-12 text-pink/70" />
       <Star className="pointer-events-none absolute right-10 top-20 z-10 h-6 w-6 text-amber-dark/70" />
@@ -147,7 +147,7 @@ function Shell({ children, onTouchStart, onTouchEnd, showBadge }) {
       <div
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
-        className="relative z-20 mx-auto flex min-h-screen w-full max-w-md touch-pan-y flex-col items-center justify-start px-6 pb-10 pt-6"
+        className="relative z-20 mx-auto flex min-h-dvh w-full max-w-md touch-pan-y flex-col items-center justify-center px-6 py-8"
       >
         {showBadge && <StickerBadge />}
         {children}
@@ -185,9 +185,9 @@ export default function Home() {
   const [isCheckingPassword, setIsCheckingPassword] = useState(false);
   const [person, setPerson] = useState(null);
   const [dodgeCount, setDodgeCount] = useState(0);
-  const [noPos, setNoPos] = useState({ top: "50%", left: "78%" });
+  const [noPos, setNoPos] = useState({ top: "50%", left: "73%" });
   const [contractDodgeCount, setContractDodgeCount] = useState(0);
-  const [rejectPos, setRejectPos] = useState({ top: "50%", left: "78%" });
+  const [rejectPos, setRejectPos] = useState({ top: "50%", left: "73%" });
   const [message, setMessage] = useState("");
   const [awesomeScore, setAwesomeScore] = useState(8);
   const [sliderPos, setSliderPos] = useState(8);
@@ -402,14 +402,19 @@ export default function Home() {
   };
   const swipeAction = stepActions[step];
 
+  const swipeIgnoreTags = new Set(["INPUT", "TEXTAREA", "SELECT", "BUTTON"]);
+
   function handleTouchStart(e) {
-    touchStartX.current = e.touches[0].clientX;
+    touchStartX.current = swipeIgnoreTags.has(e.target.tagName)
+      ? null
+      : e.touches[0].clientX;
   }
 
   function handleTouchEnd(e) {
     if (touchStartX.current === null) return;
-    const deltaX = e.changedTouches[0].clientX - touchStartX.current;
+    const startX = touchStartX.current;
     touchStartX.current = null;
+    const deltaX = e.changedTouches[0].clientX - startX;
     const threshold = 60;
     if (deltaX < -threshold && swipeAction?.enabled) {
       swipeAction.onNext();
