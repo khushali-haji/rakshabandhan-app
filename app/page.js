@@ -808,7 +808,7 @@ export default function Home() {
             {!improveAccepted ? (
               <PrimaryButton onClick={checkImprovement}>{t.submitButton}</PrimaryButton>
             ) : (
-              <PrimaryButton onClick={submitAndFinish} disabled={isSubmitting}>
+              <PrimaryButton onClick={submitAndFinish} disabled={isSubmitting || isGeneratingReply}>
                 {isSubmitting ? t.savingButton : t.finishButton}
               </PrimaryButton>
             )}
